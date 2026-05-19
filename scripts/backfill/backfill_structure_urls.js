@@ -207,9 +207,17 @@ async function run() {
   console.log(`Using sheet: ${ws.name} (${ws.rowCount} rows)`)
 
   const candidatesByKey = await loadCandidates()
-  const updates = []
-  const stats = { rowsWalked: 0, hyperlinksFound: 0, matched: 0, unmatched: 0 }
+  const pending = []
+  const urlReuse = new Map()
+  const stats = {
+    rowsWalked: 0,
+    hyperlinksFound: 0,
+    matched: 0,
+    unmatched: 0,
+    skippedMonolithic: 0,
+  }
   const unmatchedSample = []
+  const MONOLITHIC_THRESHOLD = 30
 
   // Date in col 1 carries forward — track the last seen date.
   let currentDate = null
@@ -231,6 +239,7 @@ async function run() {
       const eventName = cellText(eventCell)
       if (!eventName) continue
       stats.hyperlinksFound++
+      urlReuse.set(hyperlink, (urlReuse.get(hyperlink) ?? 0) + 1)
 
       const buyIn = parseBuyIn(cellText(ws.getRow(r).getCell(buyInCol)))
       const key = `${block.series_id}|${currentDate}`
@@ -239,21 +248,19 @@ async function run() {
 
       if (matchResult) {
         stats.matched++
-        // If the matched row already has the same URL, no-op. Otherwise, queue.
-        if (matchResult.match.structure_url !== hyperlink) {
-          updates.push({
-            id: matchResult.match.id,
-            structure_url: hyperlink,
-            _debug: {
-              venue: block.label,
-              sheet_name: eventName,
-              db_name: matchResult.match.name,
-              date: currentDate,
-              buy_in: buyIn,
-              score: matchResult.score.toFixed(2),
-            },
-          })
-        }
+        pending.push({
+          id: matchResult.match.id,
+          current_url: matchResult.match.structure_url,
+          structure_url: hyperlink,
+          _debug: {
+            venue: block.label,
+            sheet_name: eventName,
+            db_name: matchResult.match.name,
+            date: currentDate,
+            buy_in: buyIn,
+            score: matchResult.score.toFixed(2),
+          },
+        })
       } else {
         stats.unmatched++
         if (unmatchedSample.length < 15) {
@@ -263,11 +270,27 @@ async function run() {
     }
   }
 
+  // Filter out venue-wide master PDFs (URLs reused across many events).
+  // The SpaceyFCB sheet uses one URL for everything at WSOP / Wynn /
+  // Orleans / South Point — those point at multi-event documents, not the
+  // specific event's structure, and rendering them as "Official Structure"
+  // misleads the player.
+  const updates = []
+  for (const p of pending) {
+    if ((urlReuse.get(p.structure_url) ?? 0) > MONOLITHIC_THRESHOLD) {
+      stats.skippedMonolithic++
+      continue
+    }
+    if (p.current_url === p.structure_url) continue
+    updates.push(p)
+  }
+
   console.log('\n=== Walk complete ===')
   console.log(`Rows walked:        ${stats.rowsWalked}`)
   console.log(`Hyperlinks found:   ${stats.hyperlinksFound}`)
   console.log(`Matched:            ${stats.matched}`)
   console.log(`Unmatched:          ${stats.unmatched}`)
+  console.log(`Skipped (master):   ${stats.skippedMonolithic}`)
   console.log(`Updates to write:   ${updates.length}`)
   if (unmatchedSample.length > 0) {
     console.log('\nUnmatched sample (first 15):')

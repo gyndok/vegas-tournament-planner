@@ -198,10 +198,28 @@ export async function GET(request: NextRequest) {
     candidatesByKey.set(key, arr)
   }
 
-  // Walk the sheet
+  // First pass: collect candidate updates and count URL reuse. A URL that
+  // appears across many events in the sheet is a venue-wide master PDF
+  // (typical for WSOP / Wynn / Orleans / South Point), not a per-event
+  // structure — those would point users to the wrong section. Skip them
+  // on the second pass.
+  interface PendingUpdate {
+    targetId: string
+    currentUrl: string | null
+    newUrl: string
+  }
+  const pending: PendingUpdate[] = []
+  const urlReuse = new Map<string, number>()
   let currentDate: string | null = null
   const DATA_START_ROW = 8
-  const stats = { hyperlinksFound: 0, matched: 0, updated: 0, unmatched: 0 }
+  const stats = {
+    hyperlinksFound: 0,
+    matched: 0,
+    updated: 0,
+    unmatched: 0,
+    skippedMonolithic: 0,
+  }
+  const MONOLITHIC_THRESHOLD = 30
 
   for (let r = DATA_START_ROW; r <= ws.rowCount; r++) {
     const dateCell = ws.getRow(r).getCell(1)
@@ -218,6 +236,7 @@ export async function GET(request: NextRequest) {
       const eventName = cellText(eventCell)
       if (!eventName) continue
       stats.hyperlinksFound++
+      urlReuse.set(hyperlink, (urlReuse.get(hyperlink) ?? 0) + 1)
 
       const buyIn = parseBuyIn(cellText(ws.getRow(r).getCell(buyInCol)))
       const key = `${block.series_id}|${currentDate}`
@@ -226,17 +245,29 @@ export async function GET(request: NextRequest) {
 
       if (matchResult) {
         stats.matched++
-        if (matchResult.match.structure_url !== hyperlink) {
-          const { error } = await svc
-            .from('tournaments')
-            .update({ structure_url: hyperlink })
-            .eq('id', matchResult.match.id)
-          if (!error) stats.updated++
-        }
+        pending.push({
+          targetId: matchResult.match.id,
+          currentUrl: matchResult.match.structure_url,
+          newUrl: hyperlink,
+        })
       } else {
         stats.unmatched++
       }
     }
+  }
+
+  // Second pass: apply updates, but skip any URL used as a master doc.
+  for (const u of pending) {
+    if ((urlReuse.get(u.newUrl) ?? 0) > MONOLITHIC_THRESHOLD) {
+      stats.skippedMonolithic++
+      continue
+    }
+    if (u.currentUrl === u.newUrl) continue
+    const { error } = await svc
+      .from('tournaments')
+      .update({ structure_url: u.newUrl })
+      .eq('id', u.targetId)
+    if (!error) stats.updated++
   }
 
   return NextResponse.json({
