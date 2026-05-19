@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -50,6 +50,16 @@ function SidebarContent({ collapsed = false }: { collapsed?: boolean }) {
   const { user, loading } = useUser()
   const { toggleLeft, isLeftOpen } = useSidebar()
   const [checkoutLoading, setCheckoutLoading] = useState(false)
+
+  // Restore the user's last /browse URL (with filters) when they click Browse
+  // from the sidebar. Re-read on every navigation so we pick up filter changes
+  // made on /browse just before leaving.
+  const [browseHref, setBrowseHref] = useState('/browse')
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const saved = sessionStorage.getItem('lastBrowseUrl')
+    setBrowseHref(saved && saved.startsWith('/browse') ? saved : '/browse')
+  }, [pathname])
 
   const isPro = user?.user_metadata?.subscription_tier === 'pro'
 
@@ -111,11 +121,12 @@ function SidebarContent({ collapsed = false }: { collapsed?: boolean }) {
             const isActive = item.href === '/'
               ? pathname === '/'
               : pathname === item.href || pathname.startsWith(item.href + '/')
+            const linkHref = item.href === '/browse' ? browseHref : item.href
 
             const link = (
               <Link
                 key={item.href}
-                href={item.href}
+                href={linkHref}
                 className={cn(
                   'flex items-center gap-3 rounded-lg text-sm font-medium transition-colors',
                   collapsed ? 'justify-center p-2.5' : 'px-3 py-2.5',
