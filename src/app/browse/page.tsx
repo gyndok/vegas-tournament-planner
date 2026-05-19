@@ -25,6 +25,14 @@ function BrowseContent() {
   const [viewMode, setViewMode] = useState<'classic' | 'lobby'>('classic')
   const [searchQuery, setSearchQuery] = useState('')
 
+  // Remember the current /browse URL so the tournament page's Back link can
+  // restore the same filter set. Re-runs when filters change (via filters
+  // object identity from the hook).
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    sessionStorage.setItem('lastBrowseUrl', '/browse' + window.location.search)
+  }, [filters])
+
   // Load view preference from localStorage
   useEffect(() => {
     const stored = localStorage.getItem('browseView') as 'classic' | 'lobby' | null

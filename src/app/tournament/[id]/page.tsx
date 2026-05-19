@@ -17,7 +17,7 @@ function isUuid(value: string): boolean {
 }
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
-import { ArrowLeft, Clock, DollarSign, Users, Layers, ExternalLink } from 'lucide-react'
+import { Clock, DollarSign, Users, Layers, ExternalLink } from 'lucide-react'
 import { AddToScheduleButton } from '@/components/add-to-schedule-button'
 import { PoolCreateCta } from '@/components/pool-create-cta'
 import { FavoriteButton } from '@/components/favorite-button'
@@ -26,6 +26,7 @@ import { AdUnit } from '@/components/ad-unit'
 import { LateRegBadge } from '@/components/late-reg-badge'
 import { JsonLd } from '@/components/json-ld'
 import { tournamentEventJsonLd } from '@/lib/seo'
+import { BackToBrowseLink } from '@/components/back-to-browse-link'
 import { Tournament, Series } from '@/types'
 
 export async function generateMetadata({
@@ -139,14 +140,8 @@ export default async function TournamentDetailPage({
             : null,
         })}
       />
-      {/* Back link */}
-      <Link
-        href="/browse"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-      >
-        <ArrowLeft className="size-4" />
-        Browse
-      </Link>
+      {/* Back link — restores prior filter state if any */}
+      <BackToBrowseLink />
 
       {/* Series badge */}
       <div className="flex items-center gap-3">
