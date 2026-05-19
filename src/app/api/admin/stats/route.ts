@@ -9,6 +9,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdminEmail } from '@/lib/admin'
 
 export const dynamic = 'force-dynamic'
+export const runtime = 'nodejs'
+export const maxDuration = 60
 
 interface DayBucket {
   date: string
@@ -99,13 +101,19 @@ function buildDayBuckets(timestamps: string[], days: number): DayBucket[] {
 }
 
 export async function GET(_req: NextRequest) {
+  const t0 = Date.now()
+  const lap = (label: string) => console.log(`[stats] +${Date.now() - t0}ms ${label}`)
+
   const supabase = await createClient()
+  lap('createClient')
   const { data: { user } } = await supabase.auth.getUser()
+  lap(`getUser email=${user?.email ?? 'none'}`)
   if (!user?.email || !isAdminEmail(user.email)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
   const svc = createAdminClient()
+  lap('createAdminClient')
   const now = new Date()
   const iso7 = daysAgoIso(7)
   const iso30 = daysAgoIso(30)
@@ -113,13 +121,14 @@ export async function GET(_req: NextRequest) {
   const iso1 = daysAgoIso(1)
 
   // ---------- Users (via auth.admin.listUsers, paginated) ----------
-  // listUsers is capped at perPage=1000. We page through to capture the full
-  // user set; for a site under ~10k users this is fine.
   const allUsers: { id: string; created_at: string; last_sign_in_at: string | null; email?: string }[] = []
   let page = 1
   while (true) {
     const { data, error } = await svc.auth.admin.listUsers({ page, perPage: 1000 })
-    if (error) break
+    if (error) {
+      lap(`listUsers ERR ${error.message}`)
+      break
+    }
     for (const u of data.users) {
       allUsers.push({
         id: u.id,
@@ -132,6 +141,7 @@ export async function GET(_req: NextRequest) {
     page += 1
     if (page > 20) break
   }
+  lap(`listUsers total=${allUsers.length}`)
 
   const totalUsers = allUsers.length
   const new7d = allUsers.filter(u => u.created_at >= iso7).length
@@ -146,6 +156,7 @@ export async function GET(_req: NextRequest) {
   const { data: pools } = await svc
     .from('pools')
     .select('id, status, created_at, cancel_strikes')
+  lap(`pools rows=${pools?.length ?? 'null'}`)
 
   const allPools = pools ?? []
   const byStatus: Record<string, number> = {}
@@ -163,6 +174,7 @@ export async function GET(_req: NextRequest) {
   const { count: totalMembers } = await svc
     .from('pool_members')
     .select('id', { count: 'exact', head: true })
+  lap(`pool_members count=${totalMembers ?? 'null'}`)
   const avgMembers = totalPools > 0 ? (totalMembers ?? 0) / totalPools : 0
 
   // ---------- Engagement ----------
@@ -177,6 +189,7 @@ export async function GET(_req: NextRequest) {
     svc.from('tournament_results').select('id', { count: 'exact', head: true }),
     svc.from('user_favorites').select('id', { count: 'exact', head: true }),
   ])
+  lap('engagement counts')
 
   // Sum of net P&L across logged results. result_amount is already the signed
   // profit/loss the user entered (cash_out - buy_in computed in the UI).
@@ -187,6 +200,7 @@ export async function GET(_req: NextRequest) {
   for (const r of resultsRows ?? []) {
     netProfit += Number(r.result_amount ?? 0)
   }
+  lap(`results rows=${resultsRows?.length ?? 'null'}`)
 
   // Active users last 7d: union of user_ids that appeared in schedule, results,
   // pool_members, or user_favorites in the last 7 days.
@@ -202,6 +216,7 @@ export async function GET(_req: NextRequest) {
   for (const r of actRes.data ?? []) if (r.user_id) active.add(r.user_id)
   for (const r of actPool.data ?? []) if (r.user_id) active.add(r.user_id)
   for (const r of actFav.data ?? []) if (r.user_id) active.add(r.user_id)
+  lap(`active 7d size=${active.size}`)
 
   // ---------- Content ----------
   const [tournamentsCountRes, seriesCountRes] = await Promise.all([
@@ -215,6 +230,7 @@ export async function GET(_req: NextRequest) {
   const { data: scheduleVenueRows } = await svc
     .from('user_schedule')
     .select('tournament:tournament_id(series:series_id(venue))')
+  lap(`schedule deep join rows=${scheduleVenueRows?.length ?? 'null'}`)
 
   const venueCounts = new Map<string, number>()
   for (const row of scheduleVenueRows ?? []) {
@@ -235,10 +251,11 @@ export async function GET(_req: NextRequest) {
   thirtyAgo.setUTCDate(thirtyAgo.getUTCDate() - 30)
   const thirtyAgoDate = thirtyAgo.toISOString().slice(0, 10)
 
-  const { data: usageRows } = await svc
+  const { data: usageRows, error: usageErr } = await svc
     .from('chat_usage')
     .select('date, request_count, input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens, cost_usd')
     .gte('date', thirtyAgoDate)
+  lap(`chat_usage rows=${usageRows?.length ?? 'null'} err=${usageErr?.message ?? 'none'}`)
 
   const todayRow = usageRows?.find(r => r.date === todayDate)
   const last30Cost = (usageRows ?? []).reduce(
@@ -322,5 +339,6 @@ export async function GET(_req: NextRequest) {
     },
   }
 
+  lap(`return total=${Date.now() - t0}ms`)
   return NextResponse.json(response)
 }
