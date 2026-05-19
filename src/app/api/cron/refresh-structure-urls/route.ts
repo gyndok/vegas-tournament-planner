@@ -13,7 +13,40 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import ExcelJS from 'exceljs'
+import JSZip from 'jszip'
 import { createAdminClient } from '@/lib/supabase/admin'
+
+/**
+ * exceljs strips the location="page=N" attribute from worksheet hyperlinks
+ * (it only surfaces the URL from the .rels file). Parse the raw XLSX XML
+ * to recover the full URL with #page=N fragment, so each event's link
+ * lands on its specific page of the master structures PDF.
+ */
+async function extractFullHyperlinkMap(xlsxBuffer: Buffer): Promise<Map<string, string>> {
+  const zip = await JSZip.loadAsync(xlsxBuffer as unknown as ArrayBuffer)
+  const sheetFile = zip.file('xl/worksheets/sheet1.xml')
+  const relsFile = zip.file('xl/worksheets/_rels/sheet1.xml.rels')
+  if (!sheetFile || !relsFile) return new Map()
+  const sheetXml = await sheetFile.async('string')
+  const relsXml = await relsFile.async('string')
+
+  const rIdToUrl = new Map<string, string>()
+  for (const m of relsXml.matchAll(/<Relationship\s+[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/g)) {
+    rIdToUrl.set(m[1], m[2])
+  }
+  const refToFullUrl = new Map<string, string>()
+  for (const m of sheetXml.matchAll(/<hyperlink\s+([^/]+)\/>/g)) {
+    const attrs = m[1]
+    const ref = (attrs.match(/\bref="([^"]+)"/) || [])[1]
+    const rid = (attrs.match(/\br:id="([^"]+)"/) || [])[1]
+    const loc = (attrs.match(/\blocation="([^"]+)"/) || [])[1]
+    if (!ref || !rid) continue
+    const url = rIdToUrl.get(rid)
+    if (!url) continue
+    refToFullUrl.set(ref, loc ? `${url}#${loc}` : url)
+  }
+  return refToFullUrl
+}
 
 export const runtime = 'nodejs'
 export const maxDuration = 60 // 1 min — XLSX is small but matching takes some time
@@ -208,6 +241,7 @@ export async function GET(request: NextRequest) {
   const wb = new ExcelJS.Workbook()
   await wb.xlsx.load(buf as unknown as ArrayBuffer)
   const ws = wb.worksheets[0]
+  const fullUrlByRef = await extractFullHyperlinkMap(buf)
 
   // Pre-load DB candidates (paginated; Supabase caps at 1000 rows/page)
   const svc = createAdminClient()
@@ -275,7 +309,10 @@ export async function GET(request: NextRequest) {
       const eventCell = ws.getRow(r).getCell(eventCol)
       const eventName = cellText(eventCell)
       if (!eventName) continue
-      const hyperlink = cellHyperlink(eventCell)
+      // Prefer the full URL (with #page=N fragment) reconstructed from the
+      // raw XML; fall back to exceljs's stripped version if the address
+      // isn't in our map.
+      const hyperlink = fullUrlByRef.get(eventCell.address) ?? cellHyperlink(eventCell)
       if (hyperlink) {
         stats.hyperlinksFound++
         urlReuse.set(hyperlink, (urlReuse.get(hyperlink) ?? 0) + 1)

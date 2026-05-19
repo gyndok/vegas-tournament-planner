@@ -37,7 +37,41 @@
 const fs = require('fs')
 const path = require('path')
 const ExcelJS = require('exceljs')
+const JSZip = require('jszip')
 const { createClient } = require('@supabase/supabase-js')
+
+/**
+ * exceljs strips the location="page=N" attribute from worksheet hyperlinks
+ * (it only surfaces the URL from the .rels file). We need the full URL
+ * including the #page= fragment so each event's link lands on the right
+ * page of the master structures PDF. Parse the two XLSX XML files
+ * directly to recover the mapping.
+ */
+async function extractFullHyperlinkMap(xlsxBuffer) {
+  const zip = await JSZip.loadAsync(xlsxBuffer)
+  const sheetFile = zip.file('xl/worksheets/sheet1.xml')
+  const relsFile = zip.file('xl/worksheets/_rels/sheet1.xml.rels')
+  if (!sheetFile || !relsFile) return new Map()
+  const sheetXml = await sheetFile.async('string')
+  const relsXml = await relsFile.async('string')
+
+  const rIdToUrl = new Map()
+  for (const m of relsXml.matchAll(/<Relationship\s+[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/g)) {
+    rIdToUrl.set(m[1], m[2])
+  }
+  const refToFullUrl = new Map()
+  for (const m of sheetXml.matchAll(/<hyperlink\s+([^/]+)\/>/g)) {
+    const attrs = m[1]
+    const ref = (attrs.match(/\bref="([^"]+)"/) || [])[1]
+    const rid = (attrs.match(/\br:id="([^"]+)"/) || [])[1]
+    const loc = (attrs.match(/\blocation="([^"]+)"/) || [])[1]
+    if (!ref || !rid) continue
+    const url = rIdToUrl.get(rid)
+    if (!url) continue
+    refToFullUrl.set(ref, loc ? `${url}#${loc}` : url)
+  }
+  return refToFullUrl
+}
 
 const SHEET_ID = '1G3A8aIf-4JlvjZeiSyZ9yUzTG_fY20cLqIL3Oe6zHu4'
 const GID = '412372836'
@@ -237,8 +271,11 @@ async function run() {
   const wb = new ExcelJS.Workbook()
   await wb.xlsx.readFile(LOCAL_XLSX)
   const ws = wb.worksheets[0]
+  const xlsxBuf = fs.readFileSync(LOCAL_XLSX)
+  const fullUrlByRef = await extractFullHyperlinkMap(xlsxBuf)
   console.log(`Workbook sheets: ${wb.worksheets.map(w => w.name).join(', ')}`)
   console.log(`Using sheet: ${ws.name} (${ws.rowCount} rows)`)
+  console.log(`Cells with hyperlinks (including #page anchors): ${fullUrlByRef.size}`)
 
   const candidatesByKey = await loadCandidates()
   const pending = []
@@ -270,7 +307,10 @@ async function run() {
       const eventCell = ws.getRow(r).getCell(eventCol)
       const eventName = cellText(eventCell)
       if (!eventName) continue
-      const hyperlink = cellHyperlink(eventCell)
+      // Prefer the full URL (with #page=N fragment) reconstructed from the
+      // raw XML; fall back to exceljs's stripped version if the address
+      // isn't in our map.
+      const hyperlink = fullUrlByRef.get(eventCell.address) ?? cellHyperlink(eventCell)
       if (hyperlink) {
         stats.hyperlinksFound++
         urlReuse.set(hyperlink, (urlReuse.get(hyperlink) ?? 0) + 1)
