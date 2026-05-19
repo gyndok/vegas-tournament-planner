@@ -45,19 +45,18 @@ const XLSX_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?form
 const LOCAL_XLSX = path.join('/tmp', 'spacey_2026_schedule.xlsx')
 const DRY_RUN = process.argv.includes('--dry-run')
 
-// Each block: [startCol, endCol, eventColOffset, label, series_id]
-// eventColOffset is the 0-based offset within the block where the Event cell sits.
-// For WSOP block: Start, LR, Event, Buy-in, #Days, RE → Event at offset 2
-// For others: Start, LR, Event, Buy-in, RE, Guarantee → Event at offset 2 as well
+// Column layout per venue block, 0-based offset from the block's startCol:
+//   WSOP: Start(0), LR(1), Event(2), Buy-in(3), #Days-lvl(4), RE(5)  — no Guarantee column
+//   Other venues: Start(0), LR(1), Event(2), Buy-in(3), RE(4), Guarantee(5)
 const VENUE_BLOCKS = [
-  { startCol: 2,  buyInOffset: 3, eventOffset: 2, label: 'WSOP',         series_id: 'a0000000-0000-0000-0000-000000000001' },
-  { startCol: 8,  buyInOffset: 3, eventOffset: 2, label: 'Wynn',         series_id: 'e5c49d6b-ddff-4d5e-913f-25a951821e43' },
-  { startCol: 14, buyInOffset: 3, eventOffset: 2, label: 'Venetian',     series_id: '3242c882-8ca4-4a9e-a7f1-173e7db682a6' },
-  { startCol: 20, buyInOffset: 3, eventOffset: 2, label: 'Aria',         series_id: 'e34aa0d1-c363-4c4b-9f3a-15daa2631248' },
-  { startCol: 26, buyInOffset: 3, eventOffset: 2, label: 'MGM Grand',    series_id: 'e3d06b2a-fdce-49ef-a07e-d4d198eb2ec8' },
-  { startCol: 32, buyInOffset: 3, eventOffset: 2, label: 'Orleans',      series_id: '57f39667-917c-4b54-a29c-f3b8d2a8f997' },
-  { startCol: 38, buyInOffset: 3, eventOffset: 2, label: 'South Point',  series_id: 'b238d8ca-4f9f-492f-a994-463ce777cd9f' },
-  { startCol: 44, buyInOffset: 3, eventOffset: 2, label: 'Golden Nugget', series_id: 'e874eebf-abf5-481f-ae45-da66ff1d9457' },
+  { startCol: 2,  label: 'WSOP',          series_id: 'a0000000-0000-0000-0000-000000000001', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 5, guaranteeOffset: null },
+  { startCol: 8,  label: 'Wynn',          series_id: 'e5c49d6b-ddff-4d5e-913f-25a951821e43', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 4, guaranteeOffset: 5 },
+  { startCol: 14, label: 'Venetian',      series_id: '3242c882-8ca4-4a9e-a7f1-173e7db682a6', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 4, guaranteeOffset: 5 },
+  { startCol: 20, label: 'Aria',          series_id: 'e34aa0d1-c363-4c4b-9f3a-15daa2631248', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 4, guaranteeOffset: 5 },
+  { startCol: 26, label: 'MGM Grand',     series_id: 'e3d06b2a-fdce-49ef-a07e-d4d198eb2ec8', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 4, guaranteeOffset: 5 },
+  { startCol: 32, label: 'Orleans',       series_id: '57f39667-917c-4b54-a29c-f3b8d2a8f997', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 4, guaranteeOffset: 5 },
+  { startCol: 38, label: 'South Point',   series_id: 'b238d8ca-4f9f-492f-a994-463ce777cd9f', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 4, guaranteeOffset: 5 },
+  { startCol: 44, label: 'Golden Nugget', series_id: 'e874eebf-abf5-481f-ae45-da66ff1d9457', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 4, guaranteeOffset: 5 },
 ]
 
 const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -104,6 +103,41 @@ function parseBuyIn(raw) {
   if (!s) return null
   const n = Number(s)
   return Number.isFinite(n) ? Math.round(n) : null
+}
+
+function parseMoney(raw) {
+  // Same as parseBuyIn for now — kept separate so the intent is obvious.
+  return parseBuyIn(raw)
+}
+
+function parseTimeOfDay(cell) {
+  // LR cells are stored as Excel time-only Date objects pinned to 1899-12-30.
+  // We want HH:MM in 24h format.
+  if (!cell) return null
+  const v = cell.value
+  if (v == null) return null
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    const h = v.getUTCHours()
+    const m = v.getUTCMinutes()
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+  }
+  if (typeof v === 'string') {
+    const m = v.match(/^(\d{1,2}):(\d{2})/)
+    if (!m) return null
+    return `${String(Number(m[1])).padStart(2, '0')}:${m[2]}`
+  }
+  return null
+}
+
+function normalizeRE(raw) {
+  // Pass through the operator's published notation; just clean whitespace.
+  // UL → Unlimited, otherwise keep "2", "1/fl", "1e/fl" as-is (the FAQ
+  // explains the convention).
+  if (raw == null) return null
+  const s = String(raw).trim()
+  if (!s) return null
+  if (s.toUpperCase() === 'UL') return 'Unlimited'
+  return s
 }
 
 function cellText(cell) {
@@ -156,7 +190,7 @@ async function loadCandidates() {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from('tournaments')
-      .select('id, series_id, name, date, buy_in, structure_url')
+      .select('id, series_id, name, date, buy_in, structure_url, late_reg_end_time, guaranteed_prize, reentries_allowed')
       .in('series_id', seriesIds)
       .order('id', { ascending: true })
       .range(from, from + PAGE - 1)
@@ -234,14 +268,22 @@ async function run() {
       const eventCol = block.startCol + block.eventOffset
       const buyInCol = block.startCol + block.buyInOffset
       const eventCell = ws.getRow(r).getCell(eventCol)
-      const hyperlink = cellHyperlink(eventCell)
-      if (!hyperlink) continue
       const eventName = cellText(eventCell)
       if (!eventName) continue
-      stats.hyperlinksFound++
-      urlReuse.set(hyperlink, (urlReuse.get(hyperlink) ?? 0) + 1)
+      const hyperlink = cellHyperlink(eventCell)
+      if (hyperlink) {
+        stats.hyperlinksFound++
+        urlReuse.set(hyperlink, (urlReuse.get(hyperlink) ?? 0) + 1)
+      }
 
       const buyIn = parseBuyIn(cellText(ws.getRow(r).getCell(buyInCol)))
+      const lateRegEnd = parseTimeOfDay(ws.getRow(r).getCell(block.startCol + block.lrOffset))
+      const re = normalizeRE(cellText(ws.getRow(r).getCell(block.startCol + block.reOffset)))
+      const guarantee =
+        block.guaranteeOffset != null
+          ? parseMoney(cellText(ws.getRow(r).getCell(block.startCol + block.guaranteeOffset)))
+          : null
+
       const key = `${block.series_id}|${currentDate}`
       const candidates = candidatesByKey.get(key)
       const matchResult = pickBestMatch(candidates, eventName, buyIn)
@@ -250,8 +292,13 @@ async function run() {
         stats.matched++
         pending.push({
           id: matchResult.match.id,
-          current_url: matchResult.match.structure_url,
-          structure_url: hyperlink,
+          current: matchResult.match,
+          new: {
+            structure_url: hyperlink,
+            late_reg_end_time: lateRegEnd,
+            reentries_allowed: re,
+            guaranteed_prize: guarantee,
+          },
           _debug: {
             venue: block.label,
             sheet_name: eventName,
@@ -270,19 +317,34 @@ async function run() {
     }
   }
 
-  // Filter out venue-wide master PDFs (URLs reused across many events).
-  // The SpaceyFCB sheet uses one URL for everything at WSOP / Wynn /
-  // Orleans / South Point — those point at multi-event documents, not the
-  // specific event's structure, and rendering them as "Official Structure"
-  // misleads the player.
+  // Build update set. Per-field rules:
+  //   structure_url      → write if non-monolithic and differs from current
+  //   late_reg_end_time  → fill only when our row is missing it
+  //   reentries_allowed  → always write when sheet has a value (new field)
+  //   guaranteed_prize   → fill only when our row is null/zero
   const updates = []
   for (const p of pending) {
-    if ((urlReuse.get(p.structure_url) ?? 0) > MONOLITHIC_THRESHOLD) {
-      stats.skippedMonolithic++
-      continue
+    const patch = {}
+    const url = p.new.structure_url
+    if (url) {
+      if ((urlReuse.get(url) ?? 0) > MONOLITHIC_THRESHOLD) {
+        stats.skippedMonolithic++
+      } else if (p.current.structure_url !== url) {
+        patch.structure_url = url
+      }
     }
-    if (p.current_url === p.structure_url) continue
-    updates.push(p)
+    if (p.new.late_reg_end_time && !p.current.late_reg_end_time) {
+      patch.late_reg_end_time = p.new.late_reg_end_time
+    }
+    if (p.new.reentries_allowed && p.current.reentries_allowed !== p.new.reentries_allowed) {
+      patch.reentries_allowed = p.new.reentries_allowed
+    }
+    if (p.new.guaranteed_prize != null && (p.current.guaranteed_prize == null || p.current.guaranteed_prize === 0)) {
+      patch.guaranteed_prize = p.new.guaranteed_prize
+    }
+    if (Object.keys(patch).length > 0) {
+      updates.push({ id: p.id, patch, _debug: p._debug })
+    }
   }
 
   console.log('\n=== Walk complete ===')
@@ -300,12 +362,13 @@ async function run() {
   if (DRY_RUN) {
     console.log('\n--dry-run — not writing.')
     if (updates.length > 0) {
-      console.log('\nFirst 5 updates would be:')
-      for (const u of updates.slice(0, 5)) {
-        console.log(`  ${u._debug.venue} ${u._debug.date} $${u._debug.buy_in} (score ${u._debug.score})`)
+      console.log('\nFirst 8 patches:')
+      for (const u of updates.slice(0, 8)) {
+        const fields = Object.keys(u.patch).join(', ')
+        console.log(`  ${u._debug.venue} ${u._debug.date} $${u._debug.buy_in}  [${fields}]`)
         console.log(`    sheet: ${u._debug.sheet_name}`)
         console.log(`    db:    ${u._debug.db_name}`)
-        console.log(`    url:   ${u.structure_url}`)
+        console.log(`    patch: ${JSON.stringify(u.patch)}`)
       }
     }
     return
@@ -326,7 +389,7 @@ async function run() {
     for (const u of batch) {
       const { error } = await supabase
         .from('tournaments')
-        .update({ structure_url: u.structure_url })
+        .update(u.patch)
         .eq('id', u.id)
       if (error) {
         console.error(`  Failed to update ${u.id}: ${error.message}`)

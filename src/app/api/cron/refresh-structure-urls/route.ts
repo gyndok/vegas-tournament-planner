@@ -24,21 +24,27 @@ const XLSX_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?form
 
 interface Block {
   startCol: number
-  buyInOffset: number
-  eventOffset: number
   label: string
   series_id: string
+  lrOffset: number
+  eventOffset: number
+  buyInOffset: number
+  reOffset: number
+  guaranteeOffset: number | null
 }
 
+// Column layout per venue block, 0-based offset from startCol:
+//   WSOP: Start(0), LR(1), Event(2), Buy-in(3), #Days-lvl(4), RE(5) — no GTD column
+//   Other venues: Start(0), LR(1), Event(2), Buy-in(3), RE(4), Guarantee(5)
 const VENUE_BLOCKS: Block[] = [
-  { startCol: 2,  buyInOffset: 3, eventOffset: 2, label: 'WSOP',          series_id: 'a0000000-0000-0000-0000-000000000001' },
-  { startCol: 8,  buyInOffset: 3, eventOffset: 2, label: 'Wynn',          series_id: 'e5c49d6b-ddff-4d5e-913f-25a951821e43' },
-  { startCol: 14, buyInOffset: 3, eventOffset: 2, label: 'Venetian',      series_id: '3242c882-8ca4-4a9e-a7f1-173e7db682a6' },
-  { startCol: 20, buyInOffset: 3, eventOffset: 2, label: 'Aria',          series_id: 'e34aa0d1-c363-4c4b-9f3a-15daa2631248' },
-  { startCol: 26, buyInOffset: 3, eventOffset: 2, label: 'MGM Grand',     series_id: 'e3d06b2a-fdce-49ef-a07e-d4d198eb2ec8' },
-  { startCol: 32, buyInOffset: 3, eventOffset: 2, label: 'Orleans',       series_id: '57f39667-917c-4b54-a29c-f3b8d2a8f997' },
-  { startCol: 38, buyInOffset: 3, eventOffset: 2, label: 'South Point',   series_id: 'b238d8ca-4f9f-492f-a994-463ce777cd9f' },
-  { startCol: 44, buyInOffset: 3, eventOffset: 2, label: 'Golden Nugget', series_id: 'e874eebf-abf5-481f-ae45-da66ff1d9457' },
+  { startCol: 2,  label: 'WSOP',          series_id: 'a0000000-0000-0000-0000-000000000001', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 5, guaranteeOffset: null },
+  { startCol: 8,  label: 'Wynn',          series_id: 'e5c49d6b-ddff-4d5e-913f-25a951821e43', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 4, guaranteeOffset: 5 },
+  { startCol: 14, label: 'Venetian',      series_id: '3242c882-8ca4-4a9e-a7f1-173e7db682a6', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 4, guaranteeOffset: 5 },
+  { startCol: 20, label: 'Aria',          series_id: 'e34aa0d1-c363-4c4b-9f3a-15daa2631248', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 4, guaranteeOffset: 5 },
+  { startCol: 26, label: 'MGM Grand',     series_id: 'e3d06b2a-fdce-49ef-a07e-d4d198eb2ec8', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 4, guaranteeOffset: 5 },
+  { startCol: 32, label: 'Orleans',       series_id: '57f39667-917c-4b54-a29c-f3b8d2a8f997', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 4, guaranteeOffset: 5 },
+  { startCol: 38, label: 'South Point',   series_id: 'b238d8ca-4f9f-492f-a994-463ce777cd9f', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 4, guaranteeOffset: 5 },
+  { startCol: 44, label: 'Golden Nugget', series_id: 'e874eebf-abf5-481f-ae45-da66ff1d9457', lrOffset: 1, eventOffset: 2, buyInOffset: 3, reOffset: 4, guaranteeOffset: 5 },
 ]
 
 type CellValue = ExcelJS.CellValue
@@ -71,6 +77,35 @@ function parseBuyIn(raw: string): number | null {
   if (!s) return null
   const n = Number(s)
   return Number.isFinite(n) ? Math.round(n) : null
+}
+
+function parseMoney(raw: string): number | null {
+  return parseBuyIn(raw)
+}
+
+function parseTimeOfDay(cell: ExcelJS.Cell): string | null {
+  if (!cell || cell.value == null) return null
+  const v = cell.value as CellValue
+  if (isDate(v)) {
+    const d = v as Date
+    const h = d.getUTCHours()
+    const m = d.getUTCMinutes()
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+  }
+  if (typeof v === 'string') {
+    const m = v.match(/^(\d{1,2}):(\d{2})/)
+    if (!m) return null
+    return `${String(Number(m[1])).padStart(2, '0')}:${m[2]}`
+  }
+  return null
+}
+
+function normalizeRE(raw: string): string | null {
+  if (!raw) return null
+  const s = String(raw).trim()
+  if (!s) return null
+  if (s.toUpperCase() === 'UL') return 'Unlimited'
+  return s
 }
 
 function cellText(cell: ExcelJS.Cell): string {
@@ -125,6 +160,9 @@ interface DbRow {
   date: string
   buy_in: number | null
   structure_url: string | null
+  late_reg_end_time: string | null
+  guaranteed_prize: number | null
+  reentries_allowed: string | null
 }
 
 function pickBestMatch(
@@ -179,7 +217,7 @@ export async function GET(request: NextRequest) {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await svc
       .from('tournaments')
-      .select('id, series_id, name, date, buy_in, structure_url')
+      .select('id, series_id, name, date, buy_in, structure_url, late_reg_end_time, guaranteed_prize, reentries_allowed')
       .in('series_id', seriesIds)
       .order('id', { ascending: true })
       .range(from, from + PAGE - 1)
@@ -198,15 +236,19 @@ export async function GET(request: NextRequest) {
     candidatesByKey.set(key, arr)
   }
 
-  // First pass: collect candidate updates and count URL reuse. A URL that
-  // appears across many events in the sheet is a venue-wide master PDF
-  // (typical for WSOP / Wynn / Orleans / South Point), not a per-event
-  // structure — those would point users to the wrong section. Skip them
-  // on the second pass.
+  // First pass: collect (match → sheet fields) pairs and count URL reuse.
+  // A URL that appears across many events in the sheet is a venue-wide
+  // master PDF (typical for WSOP / Wynn / Orleans / South Point), not a
+  // per-event structure — those would point users to the wrong section.
+  // Skip them in the write phase.
   interface PendingUpdate {
-    targetId: string
-    currentUrl: string | null
-    newUrl: string
+    target: DbRow
+    sheet: {
+      structure_url: string | null
+      late_reg_end_time: string | null
+      reentries_allowed: string | null
+      guaranteed_prize: number | null
+    }
   }
   const pending: PendingUpdate[] = []
   const urlReuse = new Map<string, number>()
@@ -231,14 +273,22 @@ export async function GET(request: NextRequest) {
       const eventCol = block.startCol + block.eventOffset
       const buyInCol = block.startCol + block.buyInOffset
       const eventCell = ws.getRow(r).getCell(eventCol)
-      const hyperlink = cellHyperlink(eventCell)
-      if (!hyperlink) continue
       const eventName = cellText(eventCell)
       if (!eventName) continue
-      stats.hyperlinksFound++
-      urlReuse.set(hyperlink, (urlReuse.get(hyperlink) ?? 0) + 1)
+      const hyperlink = cellHyperlink(eventCell)
+      if (hyperlink) {
+        stats.hyperlinksFound++
+        urlReuse.set(hyperlink, (urlReuse.get(hyperlink) ?? 0) + 1)
+      }
 
       const buyIn = parseBuyIn(cellText(ws.getRow(r).getCell(buyInCol)))
+      const lateRegEnd = parseTimeOfDay(ws.getRow(r).getCell(block.startCol + block.lrOffset))
+      const re = normalizeRE(cellText(ws.getRow(r).getCell(block.startCol + block.reOffset)))
+      const guarantee =
+        block.guaranteeOffset != null
+          ? parseMoney(cellText(ws.getRow(r).getCell(block.startCol + block.guaranteeOffset)))
+          : null
+
       const key = `${block.series_id}|${currentDate}`
       const candidates = candidatesByKey.get(key)
       const matchResult = pickBestMatch(candidates, eventName, buyIn)
@@ -246,9 +296,13 @@ export async function GET(request: NextRequest) {
       if (matchResult) {
         stats.matched++
         pending.push({
-          targetId: matchResult.match.id,
-          currentUrl: matchResult.match.structure_url,
-          newUrl: hyperlink,
+          target: matchResult.match,
+          sheet: {
+            structure_url: hyperlink,
+            late_reg_end_time: lateRegEnd,
+            reentries_allowed: re,
+            guaranteed_prize: guarantee,
+          },
         })
       } else {
         stats.unmatched++
@@ -256,17 +310,32 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Second pass: apply updates, but skip any URL used as a master doc.
+  // Second pass: build per-row patches and write. Per-field rules:
+  //   structure_url      → write if non-monolithic AND differs from current
+  //   late_reg_end_time  → fill only when current is null
+  //   reentries_allowed  → always write when sheet has a value
+  //   guaranteed_prize   → fill only when current is null or zero
   for (const u of pending) {
-    if ((urlReuse.get(u.newUrl) ?? 0) > MONOLITHIC_THRESHOLD) {
-      stats.skippedMonolithic++
-      continue
+    const patch: Record<string, string | number> = {}
+    const url = u.sheet.structure_url
+    if (url) {
+      if ((urlReuse.get(url) ?? 0) > MONOLITHIC_THRESHOLD) {
+        stats.skippedMonolithic++
+      } else if (u.target.structure_url !== url) {
+        patch.structure_url = url
+      }
     }
-    if (u.currentUrl === u.newUrl) continue
-    const { error } = await svc
-      .from('tournaments')
-      .update({ structure_url: u.newUrl })
-      .eq('id', u.targetId)
+    if (u.sheet.late_reg_end_time && !u.target.late_reg_end_time) {
+      patch.late_reg_end_time = u.sheet.late_reg_end_time
+    }
+    if (u.sheet.reentries_allowed && u.target.reentries_allowed !== u.sheet.reentries_allowed) {
+      patch.reentries_allowed = u.sheet.reentries_allowed
+    }
+    if (u.sheet.guaranteed_prize != null && (u.target.guaranteed_prize == null || u.target.guaranteed_prize === 0)) {
+      patch.guaranteed_prize = u.sheet.guaranteed_prize
+    }
+    if (Object.keys(patch).length === 0) continue
+    const { error } = await svc.from('tournaments').update(patch).eq('id', u.target.id)
     if (!error) stats.updated++
   }
 

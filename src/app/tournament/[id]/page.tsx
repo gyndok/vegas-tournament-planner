@@ -267,6 +267,12 @@ export default async function TournamentDetailPage({
                 <span className="font-medium">{tournament.estimated_duration_hours} hours</span>
               </>
             )}
+            {tournament.reentries_allowed && (
+              <>
+                <span className="text-muted-foreground">Re-entries</span>
+                <span className="font-medium">{tournament.reentries_allowed}</span>
+              </>
+            )}
           </div>
         </CardContent>
       </Card>

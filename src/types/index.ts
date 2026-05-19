@@ -34,6 +34,7 @@ export interface Tournament {
   notes: string | null
   event_category: 'bracelet' | 'side' | null
   structure_url: string | null
+  reentries_allowed: string | null
   created_at: string
   series?: Series
 }
