@@ -52,7 +52,12 @@ export function LateRegBadge({ tournament, size = 'sm', showStatic = true }: Lat
 
   if (status === 'no_data') return null
 
-  if (status === 'not_started' && showStatic && lateRegEndDate) {
+  // Future events: never label "closed" on a tournament that hasn't started.
+  // With showStatic on, show the static helper (large size only); otherwise
+  // render nothing rather than misleadingly imply late reg is over.
+  if (status === 'not_started') {
+    if (!showStatic || !lateRegEndDate) return null
+
     const endTimeStr = tournament.late_reg_end_time
       ? formatTime(tournament.late_reg_end_time)
       : tournament.late_reg_levels
@@ -69,7 +74,6 @@ export function LateRegBadge({ tournament, size = 'sm', showStatic = true }: Lat
         </div>
       )
     }
-
     return null
   }
 
