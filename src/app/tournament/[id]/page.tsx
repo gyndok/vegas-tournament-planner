@@ -274,8 +274,31 @@ export default async function TournamentDetailPage({
       {/* Late Registration Countdown */}
       <LateRegBadge tournament={tournament as Tournament} size="lg" showStatic={true} />
 
-      {/* Structure sheet link (WSOP only) */}
-      {isWsop && (
+      {/* Per-event structure PDF (preferred) or WSOP-wide structures fallback */}
+      {tournament.structure_url ? (
+        <div className="space-y-1">
+          <a
+            href={tournament.structure_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 text-sm font-medium text-amber-600 dark:text-amber-400 hover:underline"
+          >
+            <ExternalLink className="size-4" />
+            View Official Structure (PDF)
+          </a>
+          <p className="text-[11px] text-muted-foreground">
+            Structure link curated by{' '}
+            <a
+              href="https://x.com/SpaceyFCB"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-foreground"
+            >
+              @SpaceyFCB
+            </a>
+          </p>
+        </div>
+      ) : isWsop ? (
         <a
           href="https://wsop.gg-global-cdn.com/wsop/5c0762b2-a033-4bf5-8725-735e3a61c42d.pdf"
           target="_blank"
@@ -285,7 +308,7 @@ export default async function TournamentDetailPage({
           <ExternalLink className="size-4" />
           View WSOP Structure Sheets (PDF)
         </a>
-      )}
+      ) : null}
 
       {/* Flight info */}
       {tournament.is_flight && tournament.flight_label && (

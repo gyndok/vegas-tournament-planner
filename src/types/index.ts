@@ -33,6 +33,7 @@ export interface Tournament {
   estimated_duration_hours: number | null
   notes: string | null
   event_category: 'bracelet' | 'side' | null
+  structure_url: string | null
   created_at: string
   series?: Series
 }
