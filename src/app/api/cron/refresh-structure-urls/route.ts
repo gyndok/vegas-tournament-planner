@@ -196,6 +196,7 @@ interface DbRow {
   late_reg_end_time: string | null
   guaranteed_prize: number | null
   reentries_allowed: string | null
+  format: string | null
 }
 
 function pickBestMatch(
@@ -251,7 +252,7 @@ export async function GET(request: NextRequest) {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await svc
       .from('tournaments')
-      .select('id, series_id, name, date, buy_in, structure_url, late_reg_end_time, guaranteed_prize, reentries_allowed')
+      .select('id, series_id, name, date, buy_in, structure_url, late_reg_end_time, guaranteed_prize, reentries_allowed, format')
       .in('series_id', seriesIds)
       .order('id', { ascending: true })
       .range(from, from + PAGE - 1)
@@ -367,6 +368,16 @@ export async function GET(request: NextRequest) {
     }
     if (u.sheet.reentries_allowed && u.target.reentries_allowed !== u.sheet.reentries_allowed) {
       patch.reentries_allowed = u.sheet.reentries_allowed
+    }
+    // Correct stale format="Freezeout" when the row actually allows re-entries.
+    const effectiveRE = (patch.reentries_allowed as string | undefined) ?? u.target.reentries_allowed
+    if (
+      effectiveRE &&
+      effectiveRE !== 'Freezeout' &&
+      effectiveRE !== '0' &&
+      u.target.format === 'Freezeout'
+    ) {
+      patch.format = 'Re-entry'
     }
     if (u.sheet.guaranteed_prize != null && (u.target.guaranteed_prize == null || u.target.guaranteed_prize === 0)) {
       patch.guaranteed_prize = u.sheet.guaranteed_prize

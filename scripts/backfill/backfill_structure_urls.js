@@ -224,7 +224,7 @@ async function loadCandidates() {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from('tournaments')
-      .select('id, series_id, name, date, buy_in, structure_url, late_reg_end_time, guaranteed_prize, reentries_allowed')
+      .select('id, series_id, name, date, buy_in, structure_url, late_reg_end_time, guaranteed_prize, reentries_allowed, format')
       .in('series_id', seriesIds)
       .order('id', { ascending: true })
       .range(from, from + PAGE - 1)
@@ -378,6 +378,19 @@ async function run() {
     }
     if (p.new.reentries_allowed && p.current.reentries_allowed !== p.new.reentries_allowed) {
       patch.reentries_allowed = p.new.reentries_allowed
+    }
+    // If we're about to set re-entries to a non-freezeout value and the
+    // existing format is "Freezeout" (a common stale value from our original
+    // PokerAtlas scrape), correct format to "Re-entry" so the two fields
+    // don't contradict each other on the UI.
+    const effectiveRE = patch.reentries_allowed ?? p.current.reentries_allowed
+    if (
+      effectiveRE &&
+      effectiveRE !== 'Freezeout' &&
+      effectiveRE !== '0' &&
+      p.current.format === 'Freezeout'
+    ) {
+      patch.format = 'Re-entry'
     }
     if (p.new.guaranteed_prize != null && (p.current.guaranteed_prize == null || p.current.guaranteed_prize === 0)) {
       patch.guaranteed_prize = p.new.guaranteed_prize
