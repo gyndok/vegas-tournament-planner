@@ -35,6 +35,7 @@ export interface Tournament {
   event_category: 'bracelet' | 'side' | null
   structure_url: string | null
   reentries_allowed: string | null
+  rake_pct: number | null
   created_at: string
   series?: Series
 }
@@ -120,6 +121,7 @@ export interface TournamentFilters {
   hasGuarantee?: boolean
   guaranteeMin?: number
   guaranteeMax?: number
+  rakeMaxPct?: number       // e.g. 0.15 for "no more than 15% rake"
   sortBy?: 'date' | 'buy_in_asc' | 'buy_in_desc' | 'guarantee_desc'
   limit?: number
   cursor?: string  // base64-encoded cursor for pagination

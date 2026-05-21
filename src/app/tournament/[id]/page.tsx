@@ -268,6 +268,29 @@ export default async function TournamentDetailPage({
                 <span className="font-medium">{tournament.reentries_allowed}</span>
               </>
             )}
+            {tournament.rake_pct != null && (
+              <>
+                <span className="text-muted-foreground">Rake</span>
+                <span
+                  className={`font-medium font-mono ${
+                    tournament.rake_pct >= 0.151
+                      ? 'text-red-600 dark:text-red-400'
+                      : tournament.rake_pct < 0.10
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : ''
+                  }`}
+                  title={
+                    tournament.rake_pct >= 0.151
+                      ? 'High rake — over 15% of buy-in goes to the house'
+                      : tournament.rake_pct < 0.10
+                        ? 'Low rake — under 10%'
+                        : undefined
+                  }
+                >
+                  {(tournament.rake_pct * 100).toFixed(1)}%
+                </span>
+              </>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -288,7 +311,7 @@ export default async function TournamentDetailPage({
             View Official Structure (PDF)
           </a>
           <p className="text-[11px] text-muted-foreground">
-            Structure link curated by{' '}
+            Structure & rake data curated by{' '}
             <a
               href="https://x.com/SpaceyFCB"
               target="_blank"
@@ -296,6 +319,15 @@ export default async function TournamentDetailPage({
               className="underline hover:text-foreground"
             >
               @SpaceyFCB
+            </a>
+            {' & '}
+            <a
+              href="https://x.com/WizardOfViz"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-foreground"
+            >
+              @WizardOfViz
             </a>
           </p>
         </div>

@@ -58,6 +58,7 @@ export default function SchedulePage() {
       event_category: null,
       structure_url: null,
       reentries_allowed: null,
+      rake_pct: null,
       created_at: ct.created_at,
       series: { id: '', name: ct.venue_name, venue: ct.venue_name, start_date: '', end_date: '', website_url: null, is_featured: false, created_at: ct.created_at },
     },

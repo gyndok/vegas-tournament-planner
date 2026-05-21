@@ -402,6 +402,36 @@ function FilterSections() {
         )}
       </div>
 
+      {/* Rake ceiling */}
+      <div className="space-y-3">
+        <h4 className="text-sm font-medium text-foreground">Rake</h4>
+        <div className="space-y-2">
+          <p className="text-[11px] text-muted-foreground">
+            Filter out high-rake events. Median across the 2026 summer is ~15%.
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {[null, 0.20, 0.15, 0.12, 0.10].map((v) => {
+              const active = (filters.rakeMaxPct ?? null) === v
+              const label = v === null ? 'Any' : `≤ ${(v * 100).toFixed(0)}%`
+              return (
+                <button
+                  key={String(v)}
+                  type="button"
+                  onClick={() => setFilter('rakeMaxPct', v === null ? null : String(v))}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+                    active
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'bg-transparent text-foreground border-border hover:bg-muted'
+                  }`}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+
       {/* Sort */}
       <div className="space-y-3">
         <h4 className="text-sm font-medium text-foreground">Sort By</h4>

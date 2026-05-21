@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/refresh-structure-urls",
       "schedule": "0 17 * * 1"
+    },
+    {
+      "path": "/api/cron/refresh-wizardofviz",
+      "schedule": "30 17 * * 2"
     }
   ]
 }

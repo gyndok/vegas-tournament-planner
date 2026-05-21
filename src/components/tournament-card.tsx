@@ -61,7 +61,7 @@ export function TournamentCard({ tournament }: TournamentCardProps) {
             <span>{formatTime(tournament.start_time)}</span>
           </div>
 
-          {/* Info row 2: Buy-in | Game type | Format */}
+          {/* Info row 2: Buy-in | Game type | Format | Rake */}
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-bold text-foreground">
               {formatBuyIn(tournament.buy_in)}
@@ -72,6 +72,20 @@ export function TournamentCard({ tournament }: TournamentCardProps) {
             <Badge variant="outline" className="text-[11px] px-1.5 py-0">
               {tournament.format}
             </Badge>
+            {tournament.rake_pct != null && (
+              <span
+                className={`inline-flex items-center rounded px-1.5 py-0 text-[11px] font-mono font-semibold ${
+                  tournament.rake_pct >= 0.151
+                    ? 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400'
+                    : tournament.rake_pct < 0.10
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'
+                      : 'bg-muted text-muted-foreground'
+                }`}
+                title="Rake — house take as a percent of buy-in"
+              >
+                {(tournament.rake_pct * 100).toFixed(1)}% rake
+              </span>
+            )}
           </div>
 
           {/* Late registration countdown (today's tournaments only) */}

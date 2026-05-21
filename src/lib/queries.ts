@@ -56,6 +56,14 @@ export function buildTournamentQuery(
     if (filters.guaranteeMax !== undefined) query = query.lte('guaranteed_prize', filters.guaranteeMax)
   }
 
+  // Rake ceiling — let players filter out high-rake events. Stored as a
+  // fraction (0.15 = 15%); we keep events with rake at-or-below the limit,
+  // and events with unknown rake (where players have to look it up
+  // themselves) so they aren't penalised for missing data.
+  if (filters.rakeMaxPct !== undefined) {
+    query = query.or(`rake_pct.lte.${filters.rakeMaxPct},rake_pct.is.null`)
+  }
+
   // Sorting
   if (filters.hasGuarantee) {
     query = query.order('date').order('guaranteed_prize', { ascending: false })
