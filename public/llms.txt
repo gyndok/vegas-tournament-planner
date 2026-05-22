@@ -1,0 +1,38 @@
+# NextRebuy
+
+> Free Vegas poker tournament trip planner. Browse every major Las Vegas series, build a personal schedule, run Last Longer Pools with your crew, and get AI tournament recommendations.
+
+NextRebuy aggregates the schedules of every major Las Vegas poker series (2026 WSOP, Wynn Summer Classic, Venetian DeepStack Championship, Aria Poker Classic, MGM Grand Summer Poker Festival, Orleans Summer Open, South Point summer events, Golden Nugget Grand Poker Series, Chainsaw Mixed Series). Players filter by buy-in, game type (NLH / PLO / Mixed / Stud / Limit / Draw), structure (starting stack, blind levels, rake %, late-reg time), re-entry rules, guaranteed prize pool, date, and time. The site is free. Free accounts unlock personal schedules, bankroll tracking, schedule sharing, the AI Advisor, and Last Longer Pools.
+
+## Main features
+
+- [Home](https://nextrebuy.com/): Site overview, featured 2026 summer series, Last Longer Pools intro.
+- [Browse tournaments](https://nextrebuy.com/browse): Searchable, filterable list of every Vegas tournament with buy-in, structure, rake %, and guarantee.
+- [2026 WSOP schedule guide](https://nextrebuy.com/guides/wsop-2026): Complete 2026 World Series of Poker schedule (May 26 – July 15) with every bracelet event and side event linked to its own detail page.
+- [FAQ](https://nextrebuy.com/faq): Tournament planning, schedule sharing, Last Longer Pools, AI Advisor, bankroll tracking.
+- [Last Longer Pools explainer](https://nextrebuy.com/faq#last-longer-pools): How pools work, organizer responsibilities, multi-flight rules, money-handling policy.
+- [News](https://nextrebuy.com/news): Curated X/Twitter feed of Vegas poker room announcements (WSOP, Wynn, Aria, Venetian, MGM, Orleans, Resorts World, South Point).
+
+## Money handling
+
+NextRebuy never collects, holds, or distributes money in any form — no buy-ins, no payouts, no escrow, no payment processing. The site only tracks tournament standings and Last Longer Pool leaderboards. For Last Longer Pools, the pool organizer is responsible for collecting entry fees from players, holding the prize money during the tournament, and paying out the winner, all settled outside the app. Pool standings are private to members of each pool — different groups can run independent pools on the same tournament without seeing each other's data.
+
+## Data sources
+
+Tournament data is updated daily from official casino schedules (PokerAtlas, 16:00 UTC). Structure PDFs, rake percentages, late-registration times, re-entry rules, and guaranteed prize pools refresh weekly from two community-maintained sources, both credited on each tournament page:
+
+- [@SpaceyFCB's 2026 Vegas Summer Poker Schedule](https://docs.google.com/spreadsheets/d/1G3A8aIf-4JlvjZeiSyZ9yUzTG_fY20cLqIL3Oe6zHu4) — refresh runs Mondays 17:00 UTC.
+- [@WizardOfViz's 2026 Summer Vegas Poker Events database](https://wizardofviz.github.io/summer_vegas_poker/) — refresh runs Tuesdays 17:30 UTC. Primary source of rake-percent data.
+
+## Sitemap and machine-readable data
+
+- [sitemap.xml](https://nextrebuy.com/sitemap.xml): Full list of indexable pages including every tournament URL.
+- [robots.txt](https://nextrebuy.com/robots.txt): Crawl policy. Public pages allowed; user-private pages (/settings, /trip, /schedule, /pools, /chat, etc.) disallowed.
+- Tournament detail pages emit JSON-LD `Event` structured data with date, venue, organizer, and buy-in offer for direct rich-result and AI-citation consumption.
+- The site issues canonical URLs as slugs (e.g. `/tournament/wsop-event-1-the-opener-2026-05-30`); UUID URLs 307-redirect to the slug.
+
+## Optional
+
+- [Sign in or create account](https://nextrebuy.com/login): Free account for saving schedules, creating Last Longer Pools, and using the AI Advisor.
+- [Send feedback](https://nextrebuy.com/feedback): Bug reports, feature requests, data corrections, general feedback. Routed by email.
+- [About the creator](https://x.com/gyndok): Built by Geffrey Klein. [Hendon Mob results](https://pokerdb.thehendonmob.com/player.php?a=r&n=26705).
