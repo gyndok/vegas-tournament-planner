@@ -31,6 +31,8 @@ function buildSearchParams(filters: TournamentFilters, cursor?: string): URLSear
   if (filters.hasGuarantee) params.set('hasGuarantee', 'true')
   if (filters.guaranteeMin !== undefined) params.set('guaranteeMin', String(filters.guaranteeMin))
   if (filters.guaranteeMax !== undefined) params.set('guaranteeMax', String(filters.guaranteeMax))
+  if (filters.rakeMaxPct !== undefined) params.set('rakeMaxPct', String(filters.rakeMaxPct))
+  if (filters.lateRegOpen) params.set('lateRegOpen', 'true')
   filters.casinos?.forEach(c => params.append('casino', c))
   params.set('limit', '30')
   if (cursor) params.set('cursor', cursor)
@@ -96,7 +98,8 @@ export function useInfiniteTournaments(filters: TournamentFilters): UseInfiniteT
       gameTypes, formats, tableSizes, casinos, eventCategories, filters.sortBy,
       filters.startTimeFrom, filters.startTimeTo, filters.avoidTurbos,
       filters.hasGuarantee, filters.guaranteeMin, filters.guaranteeMax,
-      filters.startingStackMin, filters.blindLevelsMinutesMin])
+      filters.startingStackMin, filters.blindLevelsMinutesMin,
+      filters.rakeMaxPct, filters.lateRegOpen])
 
   // Load more function
   const loadMore = useCallback(async () => {
