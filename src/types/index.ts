@@ -122,6 +122,7 @@ export interface TournamentFilters {
   guaranteeMin?: number
   guaranteeMax?: number
   rakeMaxPct?: number       // e.g. 0.15 for "no more than 15% rake"
+  lateRegOpen?: boolean     // currently running with late reg still open (Vegas time)
   sortBy?: 'date' | 'buy_in_asc' | 'buy_in_desc' | 'guarantee_desc'
   limit?: number
   cursor?: string  // base64-encoded cursor for pagination

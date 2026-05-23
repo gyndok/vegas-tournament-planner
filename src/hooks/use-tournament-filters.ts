@@ -27,6 +27,7 @@ export function useTournamentFilters() {
     guaranteeMin: searchParams.get('guaranteeMin') ? Number(searchParams.get('guaranteeMin')) : undefined,
     guaranteeMax: searchParams.get('guaranteeMax') ? Number(searchParams.get('guaranteeMax')) : undefined,
     rakeMaxPct: searchParams.get('rakeMaxPct') ? Number(searchParams.get('rakeMaxPct')) : undefined,
+    lateRegOpen: searchParams.get('lateRegOpen') === 'true',
     sortBy: (searchParams.get('sortBy') as TournamentFilters['sortBy']) || undefined,
   }), [searchParams])
 
@@ -82,6 +83,7 @@ export function useTournamentFilters() {
     if (filters.casinos?.length) count++
     if (filters.hasGuarantee) count++
     if (filters.rakeMaxPct != null) count++
+    if (filters.lateRegOpen) count++
     return count
   }, [filters])
 

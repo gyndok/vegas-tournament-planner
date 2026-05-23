@@ -124,6 +124,29 @@ function FilterSections() {
         </Button>
       )}
 
+      {/* Late reg open — time-sensitive, prominent placement */}
+      <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+        <label className="flex items-start gap-2.5 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={filters.lateRegOpen || false}
+            onChange={(e) => {
+              if (e.target.checked) setFilter('lateRegOpen', 'true')
+              else removeFilters(['lateRegOpen'])
+            }}
+            className="h-4 w-4 mt-0.5 rounded border-gray-600 bg-transparent text-emerald-600 focus:ring-emerald-600 focus:ring-offset-0"
+          />
+          <div className="flex-1">
+            <div className="text-sm font-medium text-foreground">
+              Late reg still open
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              Currently running, you can still sit down. Sorted by closing soonest.
+            </p>
+          </div>
+        </label>
+      </div>
+
       {/* Casino */}
       <div className="space-y-3">
         <h4 className="text-sm font-medium text-foreground">Casino</h4>

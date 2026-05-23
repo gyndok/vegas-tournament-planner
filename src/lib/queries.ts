@@ -64,9 +64,32 @@ export function buildTournamentQuery(
     query = query.or(`rake_pct.lte.${filters.rakeMaxPct},rake_pct.is.null`)
   }
 
+  // "Late reg open" — currently running events you can still sit down at.
+  // Compute Vegas date + time-of-day so the filter is stable regardless of
+  // the server's host timezone. Events without a published late_reg_end_time
+  // are excluded (we can't confirm late reg is open for them).
+  if (filters.lateRegOpen) {
+    const now = new Date()
+    const vegasDate = now.toLocaleDateString('en-CA', {
+      timeZone: 'America/Los_Angeles',
+    }) // YYYY-MM-DD
+    const vegasTime = now.toLocaleTimeString('en-GB', {
+      timeZone: 'America/Los_Angeles',
+      hour12: false,
+    }) // HH:MM:SS
+    query = query
+      .eq('date', vegasDate)
+      .lte('start_time', vegasTime)
+      .gt('late_reg_end_time', vegasTime)
+  }
+
   // Sorting
   if (filters.hasGuarantee) {
     query = query.order('date').order('guaranteed_prize', { ascending: false })
+  } else if (filters.lateRegOpen && !filters.sortBy) {
+    // For "late reg open" the natural sort is "closing soonest" — gives
+    // players the most-urgent options first.
+    query = query.order('late_reg_end_time', { ascending: true })
   } else {
     switch (filters.sortBy) {
       case 'buy_in_asc':
