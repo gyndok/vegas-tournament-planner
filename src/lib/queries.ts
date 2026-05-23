@@ -154,6 +154,18 @@ export function buildCountQuery(
     if (filters.guaranteeMin !== undefined) query = query.gte('guaranteed_prize', filters.guaranteeMin)
     if (filters.guaranteeMax !== undefined) query = query.lte('guaranteed_prize', filters.guaranteeMax)
   }
+  if (filters.rakeMaxPct !== undefined) {
+    query = query.or(`rake_pct.lte.${filters.rakeMaxPct},rake_pct.is.null`)
+  }
+  if (filters.lateRegOpen) {
+    const now = new Date()
+    const vegasDate = now.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
+    const vegasTime = now.toLocaleTimeString('en-GB', { timeZone: 'America/Los_Angeles', hour12: false })
+    query = query
+      .eq('date', vegasDate)
+      .lte('start_time', vegasTime)
+      .gt('late_reg_end_time', vegasTime)
+  }
 
   return query
 }

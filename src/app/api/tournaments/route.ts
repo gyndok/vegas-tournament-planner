@@ -10,8 +10,14 @@ export async function GET(request: NextRequest) {
   const limit = searchParams.get('limit') ? Number(searchParams.get('limit')) : 30
   const cursor = searchParams.get('cursor') || undefined
 
+  const lateRegOpen = searchParams.get('lateRegOpen') === 'true'
+
   const filters: TournamentFilters = {
-    dateFrom: searchParams.get('dateFrom') || new Date().toISOString().split('T')[0],
+    // The default "dateFrom = today (UTC)" floors out past events for normal
+    // browsing. We DON'T want that floor when lateRegOpen is on — that filter
+    // pins `date = today (Vegas)` and would silently conflict on the East
+    // Coast of UTC where the UTC date may already be tomorrow.
+    dateFrom: searchParams.get('dateFrom') || (lateRegOpen ? undefined : new Date().toISOString().split('T')[0]),
     dateTo: searchParams.get('dateTo') || undefined,
     seriesIds: searchParams.getAll('seriesId').filter(Boolean),
     casinos: searchParams.getAll('casino').filter(Boolean),
@@ -29,6 +35,8 @@ export async function GET(request: NextRequest) {
     hasGuarantee: searchParams.get('hasGuarantee') === 'true',
     guaranteeMin: searchParams.get('guaranteeMin') ? Number(searchParams.get('guaranteeMin')) : undefined,
     guaranteeMax: searchParams.get('guaranteeMax') ? Number(searchParams.get('guaranteeMax')) : undefined,
+    rakeMaxPct: searchParams.get('rakeMaxPct') ? Number(searchParams.get('rakeMaxPct')) : undefined,
+    lateRegOpen,
     sortBy: (searchParams.get('sortBy') as TournamentFilters['sortBy']) || undefined,
     limit: limit + 1,
   }
