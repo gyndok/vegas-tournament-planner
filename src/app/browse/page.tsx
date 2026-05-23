@@ -13,11 +13,12 @@ import { TournamentTableSkeleton } from '@/components/tournament-table-skeleton'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AdUnit } from '@/components/ad-unit'
+import { LateRegOpenBanner } from '@/components/late-reg-open-banner'
 import { Input } from '@/components/ui/input'
 import { RefreshCw, Info, LayoutGrid, Rows3, Search } from 'lucide-react'
 
 function BrowseContent() {
-  const { filters, resetFilters, batchSetFilters } = useTournamentFilters()
+  const { filters, resetFilters, batchSetFilters, setFilter } = useTournamentFilters()
   const { tournaments, loading, loadingMore, error, totalCount, hasMore, loadMore } = useInfiniteTournaments(filters)
   const { user } = useUser()
   const [prefsMode, setPrefsMode] = useState(false)
@@ -112,6 +113,13 @@ function BrowseContent() {
 
   return (
     <div className="px-4 md:px-6 py-6">
+      {/* Live count of tournaments accepting late reg right now. Hidden when
+          zero or when the user already has the lateRegOpen filter active. */}
+      <LateRegOpenBanner
+        active={filters.lateRegOpen ?? false}
+        onActivate={() => setFilter('lateRegOpen', 'true')}
+      />
+
       {/* Header */}
       <div className="flex items-center justify-between mb-4 gap-4">
         <div className="shrink-0">
