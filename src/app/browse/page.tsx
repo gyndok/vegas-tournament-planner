@@ -16,6 +16,7 @@ import { AdUnit } from '@/components/ad-unit'
 import { LateRegOpenBanner } from '@/components/late-reg-open-banner'
 import { Input } from '@/components/ui/input'
 import { RefreshCw, Info, LayoutGrid, Rows3, Search } from 'lucide-react'
+import { formatDateLong } from '@/lib/utils'
 
 function BrowseContent() {
   const { filters, resetFilters, batchSetFilters, setFilter } = useTournamentFilters()
@@ -247,18 +248,33 @@ function BrowseContent() {
             </div>
           )}
 
-          {/* Card view — always on mobile, on desktop when classic */}
+          {/* Card view — always on mobile, on desktop when classic.
+              Inject a sticky date header at the boundary between dates when
+              the user is on the default chronological sort. With buy-in / GTD
+              sort the grouping would be visually meaningless, so we skip it. */}
           <div className={viewMode === 'lobby' ? 'md:hidden space-y-3' : 'space-y-3'}>
-            {filteredTournaments.map((tournament, index) => (
-              <div key={tournament.id}>
-                <TournamentCard tournament={tournament} />
-                {(index + 1) % 8 === 0 && (
-                  <div className="py-2">
-                    <AdUnit slot="3954139833" size="inline" channel="browse_feed" />
-                  </div>
-                )}
-              </div>
-            ))}
+            {filteredTournaments.map((tournament, index) => {
+              const showDateHeader =
+                !filters.sortBy &&
+                (index === 0 || filteredTournaments[index - 1].date !== tournament.date)
+              return (
+                <div key={tournament.id}>
+                  {showDateHeader && (
+                    <div className="sticky top-0 z-10 -mx-4 md:-mx-6 px-4 md:px-6 py-2 bg-background/95 backdrop-blur border-b border-border">
+                      <h2 className="text-sm font-semibold text-foreground">
+                        {formatDateLong(tournament.date)}
+                      </h2>
+                    </div>
+                  )}
+                  <TournamentCard tournament={tournament} />
+                  {(index + 1) % 8 === 0 && (
+                    <div className="py-2">
+                      <AdUnit slot="3954139833" size="inline" channel="browse_feed" />
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </div>
 
           {/* Loading more skeletons */}

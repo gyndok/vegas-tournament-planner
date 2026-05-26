@@ -22,6 +22,15 @@ export function formatDate(date: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
+export function formatDateLong(date: string): string {
+  const d = new Date(date + 'T12:00:00')
+  return d.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  })
+}
+
 export function getSeriesColor(seriesName: string, venue?: string, tournamentName?: string) {
   const searchStr = `${seriesName} ${venue || ''} ${tournamentName || ''}`.toLowerCase()
   const key = Object.keys(SERIES_COLORS).find(k =>
