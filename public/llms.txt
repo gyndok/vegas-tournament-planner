@@ -2,11 +2,11 @@
 
 > Free Vegas poker tournament trip planner. Browse every major Las Vegas series, build a personal schedule, run Last Longer Pools with your crew, and get AI tournament recommendations.
 
-NextRebuy aggregates the schedules of every major Las Vegas poker series (2026 WSOP, Wynn Summer Classic, Venetian DeepStack Championship, Aria Poker Classic, MGM Grand Summer Poker Festival, Orleans Summer Open, South Point summer events, Golden Nugget Grand Poker Series, Chainsaw Mixed Series). Players filter by buy-in, game type (NLH / PLO / Mixed / Stud / Limit / Draw), structure (starting stack, blind levels, rake %, late-reg time), re-entry rules, guaranteed prize pool, date, and time. The site is free. Free accounts unlock personal schedules, bankroll tracking, schedule sharing, the AI Advisor, and Last Longer Pools.
+NextRebuy aggregates the schedules of every major Las Vegas poker series. The winter 2026–27 season covers the WPT World Championship at Wynn (Nov 27 – Dec 21, 2026), Venetian DeepStack Extravaganza IV (Nov 16 – Dec 23, 2026) and DeepStack Extravaganza NYE (Dec 24, 2026 – Jan 10, 2027), the Aria Poker Open (Nov 29 – Dec 20, 2026), and the Orleans Winter Open (Nov 27 – Dec 20, 2026), plus daily tournaments at Horseshoe, Caesars Palace, MGM Grand, Mandalay Bay, and Golden Nugget. The summer 2026 season covered the 2026 WSOP, Wynn Summer Classic, Venetian DeepStack Championship, Aria Poker Classic, MGM Grand Summer Poker Festival, Orleans Summer Open, South Point summer events, Golden Nugget Grand Poker Series, and Chainsaw Mixed Series. Players filter by buy-in, game type (NLH / PLO / Mixed / Stud / Limit / Draw), structure (starting stack, blind levels, rake %, late-reg time), re-entry rules, guaranteed prize pool, date, and time. The site is free. Free accounts unlock personal schedules, bankroll tracking, schedule sharing, the AI Advisor, and Last Longer Pools.
 
 ## Main features
 
-- [Home](https://nextrebuy.com/): Site overview, featured 2026 summer series, Last Longer Pools intro.
+- [Home](https://nextrebuy.com/): Site overview, featured series (currently the winter 2026–27 series), Last Longer Pools intro.
 - [Browse tournaments](https://nextrebuy.com/browse): Searchable, filterable list of every Vegas tournament with buy-in, structure, rake %, and guarantee.
 - [2026 WSOP schedule guide](https://nextrebuy.com/guides/wsop-2026): Complete 2026 World Series of Poker schedule (May 26 – July 15) with every bracelet event and side event linked to its own detail page.
 - [FAQ](https://nextrebuy.com/faq): Tournament planning, schedule sharing, Last Longer Pools, AI Advisor, bankroll tracking.
@@ -23,6 +23,8 @@ Tournament data is updated daily from official casino schedules (PokerAtlas, 16:
 
 - [@SpaceyFCB's 2026 Vegas Summer Poker Schedule](https://docs.google.com/spreadsheets/d/1G3A8aIf-4JlvjZeiSyZ9yUzTG_fY20cLqIL3Oe6zHu4) — refresh runs Mondays 17:00 UTC.
 - [@WizardOfViz's 2026 Summer Vegas Poker Events database](https://wizardofviz.github.io/summer_vegas_poker/) — refresh runs Tuesdays 17:30 UTC. Primary source of rake-percent data.
+
+Both community sources cover the summer season only. Winter 2026–27 schedules were loaded on Nov 28, 2026: WPT World Championship and both DeepStack Extravaganza series from the official Wynn and Venetian schedule PDFs; Aria Poker Open and Orleans Winter Open from PokerAtlas, cross-checked against Card Player; daily tournaments from each room's weekly schedule on PokerAtlas, which does not reflect holiday changes. Winter listings may lack rake percentages and re-entry rules.
 
 ## Sitemap and machine-readable data
 
