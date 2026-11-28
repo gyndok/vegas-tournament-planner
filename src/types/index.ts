@@ -153,6 +153,9 @@ export const SERIES_COLORS: Record<string, { bg: string; text: string; label: st
   Southpoint: { bg: 'bg-pink-100 dark:bg-pink-500/20', text: 'text-pink-700 dark:text-pink-400', label: 'South Point', dot: 'bg-pink-500', border: 'border-l-pink-500' },
   Caesar: { bg: 'bg-violet-100 dark:bg-violet-500/20', text: 'text-violet-700 dark:text-violet-400', label: 'Caesars Palace', dot: 'bg-violet-500', border: 'border-l-violet-500' },
   Chainsaw: { bg: 'bg-violet-100 dark:bg-violet-500/20', text: 'text-violet-700 dark:text-violet-400', label: 'Chainsaw', dot: 'bg-violet-500', border: 'border-l-violet-500' },
+  // Keep Horseshoe after WSOP: WSOP series are held at Horseshoe and should keep the WSOP color.
+  Horseshoe: { bg: 'bg-lime-100 dark:bg-lime-500/20', text: 'text-lime-700 dark:text-lime-400', label: 'Horseshoe', dot: 'bg-lime-500', border: 'border-l-lime-500' },
+  Mandalay: { bg: 'bg-fuchsia-100 dark:bg-fuchsia-500/20', text: 'text-fuchsia-700 dark:text-fuchsia-400', label: 'Mandalay Bay', dot: 'bg-fuchsia-500', border: 'border-l-fuchsia-500' },
   default: { bg: 'bg-gray-100 dark:bg-gray-500/20', text: 'text-gray-700 dark:text-gray-400', label: 'Other', dot: 'bg-gray-400', border: 'border-l-gray-400' },
 }
 
