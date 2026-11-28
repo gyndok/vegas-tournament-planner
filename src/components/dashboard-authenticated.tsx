@@ -247,7 +247,7 @@ export function DashboardAuthenticated() {
       {/* 6. This Week's Schedule */}
       <WeekScheduleCard entries={weekEntries} />
 
-      {/* 6b. Featured Summer Series */}
+      {/* 6b. Featured Series */}
       <FeaturedSeriesGrid />
 
       {/* 7. Quick Actions */}

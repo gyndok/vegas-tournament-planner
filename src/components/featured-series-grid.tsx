@@ -11,7 +11,7 @@ interface FeaturedSeriesGridProps {
 }
 
 export function FeaturedSeriesGrid({
-  title = '2026 Summer Series',
+  title = 'Featured Series',
   className,
 }: FeaturedSeriesGridProps) {
   const [series, setSeries] = useState<Series[]>([])

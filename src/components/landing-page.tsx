@@ -101,7 +101,7 @@ export function LandingPage({ tournamentCount, seriesCount }: LandingPageProps) 
         </div>
       </section>
 
-      {/* ── Featured Summer Series ── */}
+      {/* ── Featured Series ── */}
       <FeaturedSeriesGrid />
 
       {/* ── Last Longer Pools promo ── */}
