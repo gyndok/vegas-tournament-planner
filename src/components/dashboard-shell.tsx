@@ -19,7 +19,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
     <SidebarProvider>
       <AdProvider>
       <ServiceWorkerRegistration />
-      <div className="flex h-screen overflow-hidden">
+      <div className="flex h-screen overflow-hidden bg-background">
         {/* Left sidebar */}
         <LeftSidebar />
 
@@ -31,7 +31,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
           {/* Content row: main + right sidebar */}
           <div className="flex flex-1 overflow-hidden">
             {/* Main content - scrollable */}
-            <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
+            <main className="min-w-0 flex-1 overflow-y-auto pb-20 md:pb-0">
               {children}
             </main>
 

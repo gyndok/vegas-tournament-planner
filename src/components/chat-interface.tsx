@@ -163,7 +163,7 @@ export function ChatInterface() {
             onClick={handleSend}
             disabled={!input.trim() || isLoading}
             size="icon"
-            className="h-[46px] w-[46px] shrink-0 rounded-xl bg-primary hover:bg-primary/90 text-white"
+            className="h-[46px] w-[46px] shrink-0 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />

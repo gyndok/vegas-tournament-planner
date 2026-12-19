@@ -24,6 +24,7 @@ export function RightSidebar() {
         onClick={toggleRight}
         className="mt-4 -ml-3 h-8 w-8 p-0 shrink-0"
         title={isRightOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+        aria-label={isRightOpen ? 'Collapse sidebar' : 'Expand sidebar'}
       >
         {isRightOpen ? (
           <PanelRightClose className="size-4" />

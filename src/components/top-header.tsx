@@ -65,14 +65,15 @@ export function TopHeader() {
   }
 
   return (
-    <header className="flex items-center h-14 shrink-0 border-b border-border bg-background px-4 gap-4">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-4 border-b border-border/60 bg-background/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
       {/* Left: hamburger (mobile) + page title */}
       <div className="flex items-center gap-3 min-w-0">
         <Button
           variant="ghost"
           size="icon"
-          className="md:hidden shrink-0 size-8"
+          className="size-10 shrink-0 md:hidden"
           onClick={() => setLeftMobileOpen(true)}
+          aria-label="Open navigation menu"
         >
           <Menu className="size-5" />
         </Button>
@@ -102,7 +103,8 @@ export function TopHeader() {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
-                    className="size-8 rounded-full bg-primary hover:bg-primary/90 text-white font-semibold text-xs p-0"
+                    className="size-10 rounded-full bg-primary p-0 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+                    aria-label="Open account menu"
                   >
                     {getUserInitial()}
                   </Button>

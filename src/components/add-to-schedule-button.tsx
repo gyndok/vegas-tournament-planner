@@ -130,7 +130,7 @@ export function AddToScheduleButton({ tournamentId, tournamentFormat }: AddToSch
           <Button
             onClick={handleRemove}
             disabled={actionLoading}
-            className="gap-2 bg-primary hover:bg-primary/90 text-white"
+            className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
             size="lg"
           >
             {actionLoading ? (

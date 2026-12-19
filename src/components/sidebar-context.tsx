@@ -17,7 +17,7 @@ const STORAGE_KEY_LEFT = 'sidebar-left-open'
 const STORAGE_KEY_RIGHT = 'sidebar-right-open'
 
 export function SidebarProvider({ children }: { children: ReactNode }) {
-  const [isLeftOpen, setIsLeftOpen] = useState(true)
+  const [isLeftOpen, setIsLeftOpen] = useState(false)
   const [isLeftMobileOpen, setIsLeftMobileOpen] = useState(false)
   const [isRightOpen, setIsRightOpen] = useState(true)
   const [mounted, setMounted] = useState(false)
@@ -32,11 +32,11 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
     const isDesktop = window.matchMedia('(min-width: 1280px)').matches
     const isTablet = window.matchMedia('(min-width: 768px)').matches
 
-    // Left sidebar: expanded on desktop, collapsed on tablet, hidden on mobile
+    // Keep the desktop rail compact by default while honoring saved preferences.
     if (storedLeft !== null) {
       setIsLeftOpen(storedLeft === 'true')
     } else {
-      setIsLeftOpen(isDesktop)
+      setIsLeftOpen(false)
     }
 
     // Right sidebar: only visible on desktop
