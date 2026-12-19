@@ -140,6 +140,9 @@ export function DashboardAuthenticated() {
   // ---- Stats ----
   const totalBuyIns = entries.reduce((sum, e) => sum + (e.tournament?.buy_in ?? 0), 0)
   const budgetRemaining = tripBudget != null ? tripBudget - totalBuyIns : null
+  const budgetUsedPercent = tripBudget && tripBudget > 0
+    ? Math.min(Math.max((totalBuyIns / tripBudget) * 100, 0), 100)
+    : 0
 
   // Net P&L: only from entries that have a result
   const resultByEntryId = new Map(results.map((r) => [r.schedule_entry_id, r]))
@@ -171,90 +174,117 @@ export function DashboardAuthenticated() {
   }
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
-      {/* 1. Welcome header */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground mt-1">Your trip at a glance</p>
+    <div className="mx-auto w-full max-w-[1440px] space-y-7 px-4 py-7 sm:px-6 lg:space-y-8 lg:px-10 lg:py-9">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Your Vegas planner</p>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Dashboard</h1>
+          <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+            Your trip, tournament schedule, and bankroll in one place.
+          </p>
+        </div>
+        <Link
+          href="/browse"
+          className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-full bg-foreground px-5 text-sm font-semibold text-background transition-colors hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:self-auto"
+        >
+          <Search className="size-4" />
+          Browse tournaments
+        </Link>
       </div>
 
-      {/* 2. Trip Countdown / Status Card */}
       <TripStatusCard
         tripState={tripState}
         tripStart={tripStart}
         tripEnd={tripEnd}
       />
 
-      {/* 3. Today's Schedule */}
-      <TodayScheduleCard entries={todayEntries} today={today} />
-
-      {/* 3b. Late Reg Closing Soon */}
-      <ClosingSoonWidget />
-
-      {/* 4. Trip Stats Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {/* Budget remaining */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <Card className="relative gap-0 overflow-hidden border-0 bg-gradient-to-br from-[#c94d3b] via-[#c7446d] to-[#b93476] p-0 text-white shadow-lg shadow-rose-200/50 dark:shadow-none">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-12 size-40 rounded-full border-[24px] border-white/10" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-20 size-36 rounded-full bg-white/10" />
+          <CardContent className="relative flex h-full flex-col p-6">
+            <div className="flex items-center gap-2 text-sm font-medium text-white/85">
               <DollarSign className="size-4" />
-              Budget Remaining
+              Budget remaining
             </div>
-            <div className="text-2xl font-bold">
+            <div className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
               {budgetRemaining != null ? formatBuyIn(budgetRemaining) : '--'}
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Tournaments scheduled */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-              <Calendar className="size-4" />
-              Tournaments Scheduled
+            <div className="mt-auto pt-6">
+              <div className="mb-2 flex items-center justify-between gap-3 text-xs text-white/85">
+                <span>{tripBudget != null ? `${formatBuyIn(totalBuyIns)} planned` : 'Set a trip budget'}</span>
+                {tripBudget != null ? <span>{formatBuyIn(tripBudget)} total</span> : (
+                  <Link href="/settings" className="font-semibold underline underline-offset-2">Settings</Link>
+                )}
+              </div>
+              <div
+                role="progressbar"
+                aria-label="Trip budget planned"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={budgetUsedPercent}
+                className="h-2 overflow-hidden rounded-full bg-white/30"
+              >
+                <div className="h-full rounded-full bg-white transition-[width]" style={{ width: `${budgetUsedPercent}%` }} />
+              </div>
             </div>
-            <div className="text-2xl font-bold">{entries.length}</div>
           </CardContent>
         </Card>
 
-        {/* Net P&L */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-              <TrendingUp className="size-4" />
+        <Card className="gap-0 border-border/70 bg-card py-0 shadow-sm">
+          <CardContent className="flex h-full flex-col justify-between p-6">
+            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+              <span className="flex size-9 items-center justify-center rounded-xl bg-rose-100 text-primary dark:bg-rose-950/60">
+                <Calendar className="size-4" />
+              </span>
+              Tournaments scheduled
+            </div>
+            <div className="mt-5 text-3xl font-bold tracking-tight">{entries.length}</div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {todayEntries.length} {todayEntries.length === 1 ? 'event' : 'events'} today
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="gap-0 border-border/70 bg-card py-0 shadow-sm">
+          <CardContent className="flex h-full flex-col justify-between p-6">
+            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+              <span className="flex size-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                <TrendingUp className="size-4" />
+              </span>
               Net P&amp;L
             </div>
             <div
-              className={`text-2xl font-bold ${
+              className={`mt-5 text-3xl font-bold tracking-tight ${
                 hasResults
                   ? netPnL >= 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-red-600 dark:text-red-400'
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-red-700 dark:text-red-400'
                   : ''
               }`}
             >
-              {hasResults
-                ? `${netPnL >= 0 ? '+' : ''}${formatBuyIn(netPnL)}`
-                : '--'}
+              {hasResults ? `${netPnL >= 0 ? '+' : ''}${formatBuyIn(netPnL)}` : '--'}
             </div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {hasResults ? `${results.length} ${results.length === 1 ? 'result logged' : 'results logged'}` : 'Log a result to track your return'}
+            </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* 5. Ad unit */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
+        <TodayScheduleCard entries={todayEntries} />
+        <WeekScheduleCard entries={weekEntries} today={today} />
+      </div>
+
+      <ClosingSoonWidget />
       <AdUnit slot="8176455870" size="banner" channel="dashboard" />
-
-      {/* 6. This Week's Schedule */}
-      <WeekScheduleCard entries={weekEntries} />
-
-      {/* 6b. Featured Series */}
       <FeaturedSeriesGrid />
 
-      {/* 7. Quick Actions */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Link
           href="/browse"
-          className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent group"
+          className="group flex min-h-20 items-center gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
             <Search className="size-5 text-muted-foreground" />
@@ -268,7 +298,7 @@ export function DashboardAuthenticated() {
 
         <Link
           href="/pools"
-          className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent group"
+          className="group flex min-h-20 items-center gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
             <Trophy className="size-5 text-muted-foreground" />
@@ -282,7 +312,7 @@ export function DashboardAuthenticated() {
 
         <Link
           href="/chat"
-          className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 transition-colors hover:bg-primary/10 group"
+          className="group flex min-h-20 items-center gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/20">
             <MessageSquare className="size-5 text-primary" />
@@ -296,7 +326,7 @@ export function DashboardAuthenticated() {
 
         <Link
           href="/trip"
-          className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent group"
+          className="group flex min-h-20 items-center gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
             <MapPin className="size-5 text-muted-foreground" />
@@ -327,11 +357,11 @@ function TripStatusCard({
 }) {
   if (tripState === 'none') {
     return (
-      <Card className="border-dashed">
-        <CardContent className="pt-6">
-          <div className="flex items-center gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted">
-              <Plane className="size-6 text-muted-foreground" />
+      <Card className="gap-0 rounded-3xl border-dashed border-border/80 bg-card p-0 shadow-sm">
+        <CardContent className="p-5 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-primary dark:bg-rose-950/60">
+              <Plane className="size-6 text-primary" />
             </div>
             <div className="flex-1">
               <h2 className="text-lg font-semibold">Set Up Your Trip</h2>
@@ -341,10 +371,10 @@ function TripStatusCard({
             </div>
             <Link
               href="/settings"
-              className="flex items-center gap-1 text-sm text-primary hover:underline font-medium shrink-0"
+              className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-border px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:self-auto"
             >
               <Settings className="size-4" />
-              Settings
+              Set up trip
             </Link>
           </div>
         </CardContent>
@@ -356,10 +386,10 @@ function TripStatusCard({
     const daysUntil = getDaysUntil(tripStart)
     const countdownText = daysUntil === 1 ? 'Tomorrow!' : `${daysUntil} days to go`
     return (
-      <Card>
-        <CardContent className="pt-6">
+      <Card className="gap-0 rounded-3xl border-border/70 bg-card p-0 shadow-sm">
+        <CardContent className="p-5 sm:p-6">
           <div className="flex items-center gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-primary dark:bg-rose-950/60">
               <Plane className="size-6 text-primary" />
             </div>
             <div>
@@ -378,10 +408,10 @@ function TripStatusCard({
     const dayOfTrip = getDayOfTrip(tripStart)
     const totalDays = getTripLength(tripStart, tripEnd)
     return (
-      <Card className="border-primary/30 bg-primary/5">
-        <CardContent className="pt-6">
+      <Card className="gap-0 rounded-3xl border-primary/20 bg-primary/5 p-0 shadow-sm">
+        <CardContent className="p-5 sm:p-6">
           <div className="flex items-center gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary/20">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15">
               <MapPin className="size-6 text-primary" />
             </div>
             <div>
@@ -401,10 +431,10 @@ function TripStatusCard({
   // completed
   if (tripStart && tripEnd) {
     return (
-      <Card className="bg-muted/50">
-        <CardContent className="pt-6">
+      <Card className="gap-0 rounded-3xl border-border/70 bg-card p-0 shadow-sm">
+        <CardContent className="p-5 sm:p-6">
           <div className="flex items-center gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-muted">
               <TrendingUp className="size-6 text-muted-foreground" />
             </div>
             <div>
@@ -428,25 +458,25 @@ function TripStatusCard({
 
 function TodayScheduleCard({
   entries,
-  today,
 }: {
   entries: ReturnType<typeof useSchedule>['entries']
-  today: string
 }) {
   return (
-    <Card>
-      <CardHeader className="pb-3">
+    <Card className="gap-0 rounded-3xl border-border/70 bg-card p-0 shadow-sm">
+      <CardHeader className="px-5 pb-3 pt-5 sm:px-6 sm:pt-6">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Calendar className="size-4 text-primary" />
+          <CardTitle className="flex items-center gap-2 text-base">
+            <span className="flex size-8 items-center justify-center rounded-xl bg-rose-100 text-primary dark:bg-rose-950/60">
+              <Calendar className="size-4" />
+            </span>
             Today&apos;s Schedule
           </CardTitle>
-          <Link href="/schedule" className="text-xs text-primary hover:underline">
+          <Link href="/schedule" className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             Full schedule &rarr;
           </Link>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-5 pb-5 sm:px-6 sm:pb-6">
         {entries.length === 0 ? (
           <div className="text-center py-8">
             <Calendar className="size-8 mx-auto text-muted-foreground mb-2" />
@@ -504,23 +534,68 @@ function TodayScheduleCard({
 
 function WeekScheduleCard({
   entries,
+  today,
 }: {
   entries: ReturnType<typeof useSchedule>['entries']
+  today: string
 }) {
+  const chartDays = Array.from({ length: 8 }, (_, index) => {
+    const date = new Date(`${today}T12:00:00Z`)
+    date.setUTCDate(date.getUTCDate() + index)
+    const dateKey = date.toISOString().split('T')[0]
+    return {
+      dateKey,
+      label: date.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
+      count: entries.filter((entry) => entry.tournament?.date === dateKey).length,
+    }
+  })
+  const maxDailyEntries = Math.max(...chartDays.map((day) => day.count), 1)
+
   return (
-    <Card>
-      <CardHeader className="pb-3">
+    <Card className="gap-0 rounded-3xl border-border/70 bg-card p-0 shadow-sm">
+      <CardHeader className="px-5 pb-3 pt-5 sm:px-6 sm:pt-6">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Calendar className="size-4 text-primary" />
+          <CardTitle className="flex items-center gap-2 text-base">
+            <span className="flex size-8 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+              <Calendar className="size-4" />
+            </span>
             This Week&apos;s Schedule
           </CardTitle>
-          <Link href="/schedule" className="text-xs text-primary hover:underline">
+          <Link href="/schedule" className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             Trip Planner &rarr;
           </Link>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-5 pb-5 sm:px-6 sm:pb-6">
+        <div
+          role="img"
+          aria-label={`Scheduled tournaments by day: ${chartDays.map((day) => `${day.label} ${day.count}`).join(', ')}`}
+          className="mb-5 grid grid-cols-8 gap-2 rounded-2xl bg-muted/50 px-3 pb-3 pt-4"
+        >
+          {chartDays.map((day) => {
+            const count = day.count
+            const barHeight = count === 0 ? 5 : Math.max((count / maxDailyEntries) * 100, 14)
+            return (
+              <div key={day.dateKey} className="flex min-w-0 flex-col items-center gap-2">
+                <span aria-hidden="true" className="h-4 text-xs font-semibold text-muted-foreground">
+                  {count || ''}
+                </span>
+                <div className="flex h-16 w-full items-end rounded-full bg-background">
+                  <div
+                    aria-hidden="true"
+                    className={`w-full rounded-full transition-[height] ${
+                      count > 0 ? 'bg-gradient-to-t from-[#f27170] to-[#ed5b9c]' : 'bg-border'
+                    }`}
+                    style={{ height: `${barHeight}%` }}
+                  />
+                </div>
+                <span aria-hidden="true" className="text-[11px] font-medium text-muted-foreground">
+                  {day.label}
+                </span>
+              </div>
+            )
+          })}
+        </div>
         {entries.length === 0 ? (
           <div className="text-center py-8">
             <Calendar className="size-8 mx-auto text-muted-foreground mb-2" />
